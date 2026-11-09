@@ -1,5 +1,5 @@
 import { CONFIG } from "./config.js";
-import { loadImage } from "./data.js";
+import { loadImage, getGroupName } from "./data.js";
 import tooltipCss from "./style.css?inline";
 
 let tooltipElement, scrollBox, rowTemplate;
@@ -112,7 +112,9 @@ function renderEmojiList(emojiStates, x, y) {
     }
 
     row.querySelector(".emoji-name").textContent = item.data.name;
-    row.querySelector(".emoji-group").textContent = item.data.group;
+    row.querySelector(".emoji-group").textContent = getGroupName(
+      item.data.group,
+    );
 
     row.onclick = (e) => {
       const selection = window.getSelection();

@@ -16,12 +16,16 @@ function arrayBufferToBase64(buffer) {
   return btoa(binary);
 }
 
+export function getGroupName(group) {
+  return CONFIG.GROUP_NAMES[group] || "Other";
+}
+
 function processAndCacheData(data) {
   emojiMap.clear();
   data.forEach((item) => {
     const info = {
       name: item.label,
-      group: CONFIG.GROUP_MAP[item.group] || "Other",
+      group: item.group,
       hexcode: item.hexcode,
     };
     emojiMap.set(item.emoji, info);
@@ -139,7 +143,7 @@ export function loadImage(item, onDone) {
     return;
   }
 
-  const isFlag = item.data.group === "Flags";
+  const isFlag = item.data.group === 9;
   const url = isFlag
     ? `${CONFIG.PNG_BASE_URL}/${item.data.hexcode.toLowerCase()}.png`
     : `${CONFIG.SVG_BASE_URL}/emoji_u${item.data.hexcode.toLowerCase().replace(/-fe0f/g, "").replace(/-/g, "_")}.svg`;
