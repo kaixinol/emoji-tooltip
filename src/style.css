@@ -1,10 +1,20 @@
+/* Chrome 123+: light-dark() switches on color-scheme, mapped from the page in tooltip.js */
 #emoji-tooltip-container {
+  --tt-bg: light-dark(#fff, #2b2b2b);
+  --tt-fg: light-dark(#202124, #fff);
+  --tt-muted: light-dark(#666, #bbb);
+  --tt-border: light-dark(#ddd, #444);
+  --tt-shadow: 0 8px 24px light-dark(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.5));
+  --tt-hover: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.1));
+  --tt-active: light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.2));
+  --tt-thumb: light-dark(#c1c1c1, #666);
+
   position: fixed;
-  background: #2b2b2b;
-  color: #fff;
+  background: var(--tt-bg);
+  color: var(--tt-fg);
   padding: 10px;
   border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--tt-shadow);
   font-family: -apple-system, sans-serif;
   font-size: 14px;
   z-index: 2147483647;
@@ -14,7 +24,7 @@
   opacity: 0;
   transition: opacity 0.15s;
   display: none;
-  border: 1px solid #444;
+  border: 1px solid var(--tt-border);
   pointer-events: auto;
   user-select: text;
   -webkit-user-select: text;
@@ -34,7 +44,7 @@
 }
 
 #emoji-list-scroll-box::-webkit-scrollbar-thumb {
-  background: #666;
+  background: var(--tt-thumb);
   border-radius: 3px;
 }
 
@@ -49,11 +59,11 @@
 }
 
 .emoji-row:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--tt-hover);
 }
 
 .emoji-row:active {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--tt-active);
 }
 
 .emoji-icon {
@@ -86,10 +96,10 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #fff;
+  color: var(--tt-fg);
 }
 
 .emoji-group {
   font-size: 11px;
-  color: #bbb;
+  color: var(--tt-muted);
 }

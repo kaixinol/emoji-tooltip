@@ -37,7 +37,21 @@ export function isTooltipTarget(target) {
   return !!tooltipElement && tooltipElement.contains(target);
 }
 
+// color-scheme 只描述 UA 配色，不等于页面视觉明暗；站点显式声明时优先遵守，
+// 未声明（normal，如 Google 深色主题）时按文字亮度补正
+function applyPageColorScheme() {
+  const body = getComputedStyle(document.body);
+  if (body.colorScheme !== "normal") {
+    tooltipElement.style.colorScheme = "";
+    return;
+  }
+  const [r, g, b] = body.color.match(/[\d.]+/g).map(Number);
+  tooltipElement.style.colorScheme =
+    0.2126 * r + 0.7152 * g + 0.0722 * b > 128 ? "dark" : "light";
+}
+
 function showTooltip(x, y) {
+  applyPageColorScheme();
   clearTimeout(autoHideTimer);
   tooltipElement.style.display = "block";
   void tooltipElement.offsetWidth;
