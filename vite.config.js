@@ -23,7 +23,13 @@ export default defineConfig({
           "raw.githubusercontent.com",
           "www.emojiall.com",
         ],
-        grant: ["GM_xmlhttpRequest", "GM_getValue", "GM_setValue"],
+        grant: [
+          "GM_xmlhttpRequest",
+          "GM_getValue",
+          "GM_setValue",
+          "GM_listValues",
+          "GM_deleteValue",
+        ],
         "run-at": "document-end",
         license: "MIT",
         downloadURL:

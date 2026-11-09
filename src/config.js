@@ -1,13 +1,16 @@
 import { version as pkgVersion } from "../package.json";
 
+// 启动时只保留当前版本前缀的 key，升级后旧缓存自动清掉
+const CACHE_PREFIX = `emoji_tooltip_${pkgVersion}_`;
+
 export const CONFIG = {
   BASE_URL: "https://cdn.jsdelivr.net/npm/emojibase-data@latest",
   SVG_BASE_URL:
     "https://raw.githubusercontent.com/googlefonts/noto-emoji/refs/heads/main/svg",
   PNG_BASE_URL: "https://www.emojiall.com/images/60/google",
-  CACHE_KEY: "emoji_tooltip_data_v5",
-  IMAGE_CACHE_KEY_PREFIX: "emoji_img_",
-  CACHE_VERSION: pkgVersion,
+  CACHE_PREFIX,
+  DATA_CACHE_KEY: `${CACHE_PREFIX}data`,
+  IMAGE_CACHE_PREFIX: `${CACHE_PREFIX}img_`,
   AUTO_HIDE_DELAY: 15000,
   MAX_EMOJIS: 10,
   GROUP_MAP: {

@@ -2,6 +2,12 @@ import { CONFIG } from "./config.js";
 
 export const emojiMap = new Map();
 
+export function pruneStaleCaches() {
+  GM_listValues().forEach((key) => {
+    if (!key.startsWith(CONFIG.CACHE_PREFIX)) GM_deleteValue(key);
+  });
+}
+
 function arrayBufferToBase64(buffer) {
   let binary = "";
   const bytes = new Uint8Array(buffer);
@@ -31,31 +37,28 @@ function processAndCacheData(data) {
 }
 
 export function loadEmojiData() {
-  const cached = GM_getValue(CONFIG.CACHE_KEY);
-  if (cached && cached.version === CONFIG.CACHE_VERSION) {
-    processAndCacheData(cached.data);
-  } else {
-    const lang = (navigator.language || "en").split("-")[0];
-    GM_xmlhttpRequest({
-      method: "GET",
-      url: `${CONFIG.BASE_URL}/${lang}/data.json`,
-      onload: (res) => {
-        if (res.status === 200) {
-          const data = JSON.parse(res.responseText);
-          GM_setValue(CONFIG.CACHE_KEY, {
-            version: CONFIG.CACHE_VERSION,
-            lang,
-            data,
-          });
-          processAndCacheData(data);
-        }
-      },
-    });
+  const cached = GM_getValue(CONFIG.DATA_CACHE_KEY);
+  if (cached) {
+    processAndCacheData(cached);
+    return;
   }
+
+  const lang = (navigator.language || "en").split("-")[0];
+  GM_xmlhttpRequest({
+    method: "GET",
+    url: `${CONFIG.BASE_URL}/${lang}/data.json`,
+    onload: (res) => {
+      if (res.status === 200) {
+        const data = JSON.parse(res.responseText);
+        GM_setValue(CONFIG.DATA_CACHE_KEY, data);
+        processAndCacheData(data);
+      }
+    },
+  });
 }
 
 export function loadImage(item, onDone) {
-  const cacheKey = CONFIG.IMAGE_CACHE_KEY_PREFIX + item.data.hexcode;
+  const cacheKey = CONFIG.IMAGE_CACHE_PREFIX + item.data.hexcode;
   const cached = GM_getValue(cacheKey);
   if (cached) {
     onDone(cached);

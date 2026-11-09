@@ -1,5 +1,5 @@
 import { CONFIG } from "./config.js";
-import { emojiMap, loadEmojiData } from "./data.js";
+import { emojiMap, loadEmojiData, pruneStaleCaches } from "./data.js";
 import {
   initTooltipElement,
   isTooltipTarget,
@@ -47,6 +47,7 @@ function handleSelection(event) {
 
 function init() {
   initTooltipElement();
+  pruneStaleCaches();
   loadEmojiData();
 
   const updateCoords = (e) => {
