@@ -29,6 +29,8 @@ export default defineConfig({
           "GM_setValue",
           "GM_listValues",
           "GM_deleteValue",
+          "GM_registerMenuCommand",
+          "GM_unregisterMenuCommand",
         ],
         "run-at": "document-end",
         license: "MIT",

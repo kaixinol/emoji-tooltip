@@ -32,6 +32,21 @@ export function getGroupName(group) {
   return groupNames[group] || "Other";
 }
 
+export function getIconStyle() {
+  return GM_getValue(CONFIG.STYLE_KEY, CONFIG.DEFAULT_STYLE);
+}
+
+export function setIconStyle(style) {
+  GM_setValue(CONFIG.STYLE_KEY, style);
+}
+
+function png3dSize() {
+  return (
+    CONFIG.PNG_3D_SIZES.find((s) => s >= CONFIG.ICON_SIZE * devicePixelRatio) ??
+    CONFIG.PNG_3D_SIZES.at(-1)
+  );
+}
+
 function processAndCacheData(data) {
   emojiMap.clear();
   data.forEach((item) => {
@@ -192,31 +207,47 @@ export function loadEmojiData() {
 // 组合区域指示符与 tag flag 只在 region-flags/waved-svg，8 个基础旗在 2D/svg
 const WAVED_FLAG = /^(?:1f1[e-f][0-9a-f]-1f1[e-f][0-9a-f]|1f3f4-e0067)/i;
 
-export function loadImage(item, onDone) {
-  const { hexcode, group } = item.data;
-  const cacheKey = CONFIG.IMAGE_CACHE_PREFIX + hexcode;
+function requestImage(url, cacheKey, mime, onDone) {
   const cached = GM_getValue(cacheKey);
   if (cached) {
     onDone(cached);
     return;
   }
-
-  const stem = hexcode.toLowerCase().replace(/-fe0f/g, "").replace(/-/g, "_");
-  const base =
-    group === 9 && WAVED_FLAG.test(hexcode)
-      ? CONFIG.FLAG_SVG_BASE_URL
-      : CONFIG.SVG_BASE_URL;
   GM_xmlhttpRequest({
     method: "GET",
-    url: `${base}/emoji_u${stem}.svg`,
+    url,
     responseType: "arraybuffer",
     onload: (res) => {
       if (res.status === 200) {
-        const uri = `data:image/svg+xml;base64,${arrayBufferToBase64(res.response)}`;
+        const uri = `data:${mime};base64,${arrayBufferToBase64(res.response)}`;
         GM_setValue(cacheKey, uri);
         onDone(uri);
       } else onDone(null, "error");
     },
     onerror: () => onDone(null, "error"),
   });
+}
+
+export function loadImage(item, onDone) {
+  const { hexcode, group } = item.data;
+  const stem = hexcode.toLowerCase().replace(/-fe0f/g, "").replace(/-/g, "_");
+
+  if (getIconStyle() === "3d") {
+    const cacheKey = CONFIG.IMAGE_3D_CACHE_PREFIX + hexcode;
+    const size = png3dSize();
+    requestImage(
+      `${CONFIG.IMAGE_3D_BASE_URL}/${size}/emoji_u${stem}.png`,
+      cacheKey,
+      "image/png",
+      onDone,
+    );
+    return;
+  }
+
+  const cacheKey = CONFIG.IMAGE_CACHE_PREFIX + hexcode;
+  const base =
+    group === 9 && WAVED_FLAG.test(hexcode)
+      ? CONFIG.FLAG_SVG_BASE_URL
+      : CONFIG.SVG_BASE_URL;
+  requestImage(`${base}/emoji_u${stem}.svg`, cacheKey, "image/svg+xml", onDone);
 }

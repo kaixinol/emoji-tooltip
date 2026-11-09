@@ -10,11 +10,18 @@ export const CONFIG = {
     "https://raw.githubusercontent.com/googlefonts/noto-emoji/refs/heads/main/2D/svg",
   FLAG_SVG_BASE_URL:
     "https://raw.githubusercontent.com/googlefonts/noto-emoji/refs/heads/main/third_party/region-flags/waved-svg",
+  IMAGE_3D_BASE_URL:
+    "https://raw.githubusercontent.com/googlefonts/noto-emoji/refs/heads/main/3D/png",
   CACHE_PREFIX,
   LOCALE_CACHE_KEY: `${CACHE_PREFIX}locales`,
   DATA_CACHE_PREFIX: `${CACHE_PREFIX}data_`,
   MESSAGES_CACHE_PREFIX: `${CACHE_PREFIX}messages_`,
   IMAGE_CACHE_PREFIX: `${CACHE_PREFIX}svg_`,
+  IMAGE_3D_CACHE_PREFIX: `${CACHE_PREFIX}png_`,
+  STYLE_KEY: `${CACHE_PREFIX}style`,
+  DEFAULT_STYLE: "2d",
+  ICON_SIZE: 32,
+  PNG_3D_SIZES: [32, 72, 128],
   AUTO_HIDE_DELAY: 15000,
   MAX_EMOJIS: 10,
   GROUP_NAMES: [

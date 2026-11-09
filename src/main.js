@@ -1,5 +1,11 @@
 import { CONFIG } from "./config.js";
-import { emojiMap, loadEmojiData, pruneStaleCaches } from "./data.js";
+import {
+  emojiMap,
+  loadEmojiData,
+  pruneStaleCaches,
+  getIconStyle,
+  setIconStyle,
+} from "./data.js";
 import {
   initTooltipElement,
   isTooltipTarget,
@@ -8,6 +14,9 @@ import {
 } from "./tooltip.js";
 
 let lastInteractionCoords = { x: 0, y: 0 };
+const isZh = (navigator.languages?.[0] || navigator.language || "")
+  .toLowerCase()
+  .startsWith("zh");
 
 function handleSelection(event) {
   if (isTooltipTarget(event.target)) return;
@@ -45,10 +54,27 @@ function handleSelection(event) {
   } else hideTooltip();
 }
 
+let styleMenuId;
+
+function registerStyleMenu() {
+  if (styleMenuId) GM_unregisterMenuCommand(styleMenuId);
+  const current = getIconStyle();
+  const next = current === "2d" ? "3d" : "2d";
+  const caption = isZh
+    ? `图标：${current.toUpperCase()}（2D/3D）`
+    : `Icon: ${current.toUpperCase()} (2D/3D)`;
+  styleMenuId = GM_registerMenuCommand(caption, () => {
+    setIconStyle(next);
+    hideTooltip();
+    registerStyleMenu();
+  });
+}
+
 function init() {
   initTooltipElement();
   pruneStaleCaches();
   loadEmojiData();
+  registerStyleMenu();
 
   const updateCoords = (e) => {
     const touch = (e.changedTouches && e.changedTouches[0]) || e;
