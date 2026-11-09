@@ -2,6 +2,14 @@ import { CONFIG } from "./config.js";
 
 export const emojiMap = new Map();
 
+let groupNames = CONFIG.GROUP_NAMES;
+
+function parseGroupNames(messages) {
+  return [...messages.groups]
+    .sort((a, b) => a.order - b.order)
+    .map((group) => group.message);
+}
+
 export function pruneStaleCaches() {
   GM_listValues().forEach((key) => {
     if (!key.startsWith(CONFIG.CACHE_PREFIX)) GM_deleteValue(key);
@@ -17,7 +25,7 @@ function arrayBufferToBase64(buffer) {
 }
 
 export function getGroupName(group) {
-  return CONFIG.GROUP_NAMES[group] || "Other";
+  return groupNames[group] || "Other";
 }
 
 function processAndCacheData(data) {
@@ -81,30 +89,49 @@ function parseLocales(tree) {
 
 function loadData(version, locales) {
   const locale = resolveLocale(locales);
-  const cacheKey = CONFIG.DATA_CACHE_PREFIX + locale;
+  const dataKey = CONFIG.DATA_CACHE_PREFIX + locale;
+  const groupsKey = CONFIG.MESSAGES_CACHE_PREFIX + locale;
   GM_listValues()
     .filter(
-      (key) => key.startsWith(CONFIG.DATA_CACHE_PREFIX) && key !== cacheKey,
+      (key) =>
+        (key.startsWith(CONFIG.DATA_CACHE_PREFIX) && key !== dataKey) ||
+        (key.startsWith(CONFIG.MESSAGES_CACHE_PREFIX) && key !== groupsKey),
     )
     .forEach((key) => GM_deleteValue(key));
 
-  const cached = GM_getValue(cacheKey);
-  if (cached) {
-    processAndCacheData(cached);
-    return;
+  const cachedData = GM_getValue(dataKey);
+  if (cachedData) {
+    processAndCacheData(cachedData);
+  } else {
+    GM_xmlhttpRequest({
+      method: "GET",
+      url: `${CONFIG.BASE_URL}@${version}/${locale}/data.json`,
+      onload: (res) => {
+        if (res.status !== 200) return;
+        const data = JSON.parse(res.responseText);
+        if (!Array.isArray(data) || !data.length) return;
+        GM_setValue(dataKey, data);
+        processAndCacheData(data);
+      },
+    });
   }
 
-  GM_xmlhttpRequest({
-    method: "GET",
-    url: `${CONFIG.BASE_URL}@${version}/${locale}/data.json`,
-    onload: (res) => {
-      if (res.status !== 200) return;
-      const data = JSON.parse(res.responseText);
-      if (!Array.isArray(data) || !data.length) return;
-      GM_setValue(cacheKey, data);
-      processAndCacheData(data);
-    },
-  });
+  const cachedGroups = GM_getValue(groupsKey);
+  if (cachedGroups) {
+    groupNames = cachedGroups;
+  } else {
+    GM_xmlhttpRequest({
+      method: "GET",
+      url: `${CONFIG.BASE_URL}@${version}/${locale}/messages.json`,
+      onload: (res) => {
+        if (res.status !== 200) return;
+        const messages = JSON.parse(res.responseText);
+        if (!Array.isArray(messages.groups)) return;
+        groupNames = parseGroupNames(messages);
+        GM_setValue(groupsKey, groupNames);
+      },
+    });
+  }
 }
 
 // 名单随脚本版本缓存；升级时 pruneStaleCaches 会清掉，重新取一次
