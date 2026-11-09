@@ -7,7 +7,7 @@ export const CONFIG = {
   BASE_URL: "https://cdn.jsdelivr.net/npm/emojibase-data",
   TREE_BASE_URL: "https://data.jsdelivr.com/v1/package/npm/emojibase-data",
   SVG_BASE_URL:
-    "https://raw.githubusercontent.com/googlefonts/noto-emoji/refs/heads/main/svg",
+    "https://raw.githubusercontent.com/googlefonts/noto-emoji/refs/heads/main/2D/svg",
   PNG_BASE_URL: "https://www.emojiall.com/images/60/google",
   CACHE_PREFIX,
   LOCALE_CACHE_KEY: `${CACHE_PREFIX}locales`,
