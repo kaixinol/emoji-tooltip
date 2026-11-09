@@ -1,3 +1,4 @@
+import { version as pkgVersion } from "../package.json";
 import tooltipCss from "./style.css?inline";
 
 const CONFIG = {
@@ -7,7 +8,7 @@ const CONFIG = {
   PNG_BASE_URL: "https://www.emojiall.com/images/60/google",
   CACHE_KEY: "emoji_tooltip_data_v5",
   IMAGE_CACHE_KEY_PREFIX: "emoji_img_",
-  CACHE_VERSION: "1.24",
+  CACHE_VERSION: pkgVersion,
   AUTO_HIDE_DELAY: 15000,
   MAX_EMOJIS: 10,
   GROUP_MAP: {
@@ -123,7 +124,7 @@ function renderEmojiList(emojiStates, x, y) {
 
   emojiStates.forEach((item) => {
     const row = rowTemplate.cloneNode(true);
-    row.title = row.title = [...item.char]
+    row.title = [...item.char]
       .map((c) => "U+" + c.codePointAt(0).toString(16).toUpperCase())
       .join(" ");
 
@@ -301,32 +302,19 @@ function init() {
     if (isTooltipVisible && !tooltipElement.contains(e.target)) hideTooltip();
   };
 
-  document.addEventListener("mousedown", hideHandler, { passive: true });
+  let selectionTimer;
+  const scheduleSelection = (e) => {
+    updateCoords(e);
+    clearTimeout(selectionTimer);
+    selectionTimer = setTimeout(() => handleSelection(e), 50);
+  };
 
-  document.addEventListener(
-    "mouseup",
-    (e) => {
-      updateCoords(e);
-      setTimeout(() => handleSelection(e), 50);
-    },
-    { passive: true },
-  );
-  document.addEventListener(
-    "touchend",
-    (e) => {
-      updateCoords(e);
-      setTimeout(() => handleSelection(e), 50);
-    },
-    { passive: true },
-  );
-  document.addEventListener(
-    "selectionchange",
-    (e) => {
-      updateCoords(e);
-      setTimeout(() => handleSelection(e), 50);
-    },
-    { passive: true },
-  );
+  document.addEventListener("mousedown", hideHandler, { passive: true });
+  document.addEventListener("mouseup", scheduleSelection, { passive: true });
+  document.addEventListener("touchend", scheduleSelection, { passive: true });
+  document.addEventListener("selectionchange", scheduleSelection, {
+    passive: true,
+  });
   window.addEventListener(
     "scroll",
     (e) => {
