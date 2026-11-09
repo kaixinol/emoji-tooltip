@@ -87,6 +87,29 @@ function parseLocales(tree) {
     .map((dir) => dir.name);
 }
 
+function requestJson(url, onOk, onFail) {
+  GM_xmlhttpRequest({
+    method: "GET",
+    url,
+    onload: (res) => {
+      let value = null;
+      if (res.status === 200) {
+        try {
+          value = JSON.parse(res.responseText);
+        } catch {
+          value = null;
+        }
+      }
+      if (value === null) {
+        onFail?.();
+        return;
+      }
+      onOk(value);
+    },
+    onerror: () => onFail?.(),
+  });
+}
+
 function loadData(version, locales) {
   const locale = resolveLocale(locales);
   const dataKey = CONFIG.DATA_CACHE_PREFIX + locale;
@@ -103,34 +126,28 @@ function loadData(version, locales) {
   if (cachedData) {
     processAndCacheData(cachedData);
   } else {
-    GM_xmlhttpRequest({
-      method: "GET",
-      url: `${CONFIG.BASE_URL}@${version}/${locale}/data.json`,
-      onload: (res) => {
-        if (res.status !== 200) return;
-        const data = JSON.parse(res.responseText);
+    requestJson(
+      `${CONFIG.BASE_URL}@${version}/${locale}/data.json`,
+      (data) => {
         if (!Array.isArray(data) || !data.length) return;
         GM_setValue(dataKey, data);
         processAndCacheData(data);
       },
-    });
+    );
   }
 
   const cachedGroups = GM_getValue(groupsKey);
   if (cachedGroups) {
     groupNames = cachedGroups;
   } else {
-    GM_xmlhttpRequest({
-      method: "GET",
-      url: `${CONFIG.BASE_URL}@${version}/${locale}/messages.json`,
-      onload: (res) => {
-        if (res.status !== 200) return;
-        const messages = JSON.parse(res.responseText);
+    requestJson(
+      `${CONFIG.BASE_URL}@${version}/${locale}/messages.json`,
+      (messages) => {
         if (!Array.isArray(messages.groups)) return;
         groupNames = parseGroupNames(messages);
         GM_setValue(groupsKey, groupNames);
       },
-    });
+    );
   }
 }
 
@@ -142,24 +159,30 @@ export function loadEmojiData() {
     return;
   }
 
-  GM_xmlhttpRequest({
-    method: "GET",
-    url: `${CONFIG.BASE_URL}@latest/package.json`,
-    onload: (res) => {
-      if (res.status !== 200) return;
-      const version = JSON.parse(res.responseText).version;
-      GM_xmlhttpRequest({
-        method: "GET",
-        url: `${CONFIG.TREE_BASE_URL}@${version}`,
-        onload: (treeRes) => {
-          if (treeRes.status !== 200) return;
-          const locales = parseLocales(JSON.parse(treeRes.responseText));
-          GM_setValue(CONFIG.LOCALE_CACHE_KEY, { version, locales });
-          loadData(version, locales);
+  // 拿不到名单就先用英文，且不写缓存，下次启动再试
+  const fallback = (version) => loadData(version, ["en"]);
+
+  requestJson(
+    `${CONFIG.BASE_URL}@latest/package.json`,
+    (pkg) =>
+      requestJson(
+        `${CONFIG.TREE_BASE_URL}@${pkg.version}`,
+        (tree) => {
+          if (!Array.isArray(tree.files)) {
+            fallback(pkg.version);
+            return;
+          }
+          const locales = parseLocales(tree);
+          GM_setValue(CONFIG.LOCALE_CACHE_KEY, {
+            version: pkg.version,
+            locales,
+          });
+          loadData(pkg.version, locales);
         },
-      });
-    },
-  });
+        () => fallback(pkg.version),
+      ),
+    () => fallback("latest"),
+  );
 }
 
 export function loadImage(item, onDone) {
