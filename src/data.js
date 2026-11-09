@@ -10,20 +10,12 @@ function parseGroupNames(messages) {
     .map((group) => group.message);
 }
 
-function pngSize() {
-  const needed = CONFIG.ICON_SIZE * (window.devicePixelRatio || 1);
-  return (
-    CONFIG.PNG_SIZES.find((size) => size >= needed) ?? CONFIG.PNG_SIZES.at(-1)
-  );
-}
-
 export function pruneStaleCaches() {
-  const imagePrefix = `${CONFIG.IMAGE_CACHE_PREFIX}${pngSize()}_`;
   GM_listValues().forEach((key) => {
+    // 旧版按 DPR 档位缓存 emojiall PNG，统一 SVG 后清掉
     const stale =
       !key.startsWith(CONFIG.CACHE_PREFIX) ||
-      (key.startsWith(CONFIG.IMAGE_CACHE_PREFIX) &&
-        !key.startsWith(imagePrefix));
+      key.startsWith(`${CONFIG.CACHE_PREFIX}img_`);
     if (stale) GM_deleteValue(key);
   });
 }
@@ -197,26 +189,30 @@ export function loadEmojiData() {
   );
 }
 
+// 组合区域指示符与 tag flag 只在 region-flags/waved-svg，8 个基础旗在 2D/svg
+const WAVED_FLAG = /^(?:1f1[e-f][0-9a-f]-1f1[e-f][0-9a-f]|1f3f4-e0067)/i;
+
 export function loadImage(item, onDone) {
-  const size = pngSize();
-  const cacheKey = `${CONFIG.IMAGE_CACHE_PREFIX}${size}_${item.data.hexcode}`;
+  const { hexcode, group } = item.data;
+  const cacheKey = CONFIG.IMAGE_CACHE_PREFIX + hexcode;
   const cached = GM_getValue(cacheKey);
   if (cached) {
     onDone(cached);
     return;
   }
 
-  const isFlag = item.data.group === 9;
-  const url = isFlag
-    ? `${CONFIG.PNG_BASE_URL}/${size}/google/${item.data.hexcode.toLowerCase()}.png`
-    : `${CONFIG.SVG_BASE_URL}/emoji_u${item.data.hexcode.toLowerCase().replace(/-fe0f/g, "").replace(/-/g, "_")}.svg`;
+  const stem = hexcode.toLowerCase().replace(/-fe0f/g, "").replace(/-/g, "_");
+  const base =
+    group === 9 && WAVED_FLAG.test(hexcode)
+      ? CONFIG.FLAG_SVG_BASE_URL
+      : CONFIG.SVG_BASE_URL;
   GM_xmlhttpRequest({
     method: "GET",
-    url,
+    url: `${base}/emoji_u${stem}.svg`,
     responseType: "arraybuffer",
     onload: (res) => {
       if (res.status === 200) {
-        const uri = `data:image/${isFlag ? "png" : "svg+xml"};base64,${arrayBufferToBase64(res.response)}`;
+        const uri = `data:image/svg+xml;base64,${arrayBufferToBase64(res.response)}`;
         GM_setValue(cacheKey, uri);
         onDone(uri);
       } else onDone(null, "error");

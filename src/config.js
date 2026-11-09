@@ -8,15 +8,13 @@ export const CONFIG = {
   TREE_BASE_URL: "https://data.jsdelivr.com/v1/package/npm/emojibase-data",
   SVG_BASE_URL:
     "https://raw.githubusercontent.com/googlefonts/noto-emoji/refs/heads/main/2D/svg",
-  PNG_BASE_URL: "https://www.emojiall.com/images",
-  PNG_SIZES: [60, 120, 240],
-  // 与 style.css 的 .emoji-icon 保持一致
-  ICON_SIZE: 32,
+  FLAG_SVG_BASE_URL:
+    "https://raw.githubusercontent.com/googlefonts/noto-emoji/refs/heads/main/third_party/region-flags/waved-svg",
   CACHE_PREFIX,
   LOCALE_CACHE_KEY: `${CACHE_PREFIX}locales`,
   DATA_CACHE_PREFIX: `${CACHE_PREFIX}data_`,
   MESSAGES_CACHE_PREFIX: `${CACHE_PREFIX}messages_`,
-  IMAGE_CACHE_PREFIX: `${CACHE_PREFIX}img_`,
+  IMAGE_CACHE_PREFIX: `${CACHE_PREFIX}svg_`,
   AUTO_HIDE_DELAY: 15000,
   MAX_EMOJIS: 10,
   GROUP_NAMES: [

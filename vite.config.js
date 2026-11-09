@@ -22,7 +22,6 @@ export default defineConfig({
           "cdn.jsdelivr.net",
           "data.jsdelivr.com",
           "raw.githubusercontent.com",
-          "www.emojiall.com",
         ],
         grant: [
           "GM_xmlhttpRequest",
