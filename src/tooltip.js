@@ -1,0 +1,159 @@
+import { CONFIG } from "./config.js";
+import { loadImage } from "./data.js";
+import tooltipCss from "./style.css?inline";
+
+let tooltipElement, scrollBox, rowTemplate;
+let autoHideTimer;
+let isTooltipVisible = false;
+let currentSessionId = 0;
+
+export function initTooltipElement() {
+  if (document.getElementById("emoji-tooltip-container")) return;
+
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(tooltipCss);
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+
+  tooltipElement = document.createElement("div");
+  tooltipElement.id = "emoji-tooltip-container";
+  scrollBox = document.createElement("div");
+  scrollBox.id = "emoji-list-scroll-box";
+  tooltipElement.appendChild(scrollBox);
+
+  rowTemplate = document.createElement("div");
+  rowTemplate.className = "emoji-row";
+  const icon = document.createElement("div");
+  icon.className = "emoji-icon";
+  const info = document.createElement("div");
+  info.className = "emoji-info";
+  info.appendChild(document.createElement("div")).className = "emoji-name";
+  info.appendChild(document.createElement("div")).className = "emoji-group";
+  rowTemplate.append(icon, info);
+
+  (document.body || document.documentElement).appendChild(tooltipElement);
+}
+
+export function isTooltipTarget(target) {
+  return !!tooltipElement && tooltipElement.contains(target);
+}
+
+function showTooltip(x, y) {
+  clearTimeout(autoHideTimer);
+  tooltipElement.style.display = "block";
+  void tooltipElement.offsetWidth;
+
+  const vW = window.innerWidth,
+    vH = window.innerHeight;
+  const tW = tooltipElement.offsetWidth,
+    tH = tooltipElement.offsetHeight;
+
+  let left = x + 10,
+    top = y + 15;
+  if (left + tW > vW - 10) left = vW - tW - 10;
+  if (top + tH > vH - 10) top = y - tH - 15;
+
+  tooltipElement.style.left = `${Math.max(10, left)}px`;
+  tooltipElement.style.top = `${Math.max(10, top)}px`;
+  tooltipElement.style.opacity = "1";
+  isTooltipVisible = true;
+
+  autoHideTimer = setTimeout(hideTooltip, CONFIG.AUTO_HIDE_DELAY);
+}
+
+export function hideTooltip() {
+  if (!isTooltipVisible) return;
+  tooltipElement.style.opacity = "0";
+  setTimeout(() => {
+    if (tooltipElement.style.opacity === "0") {
+      tooltipElement.style.display = "none";
+      isTooltipVisible = false;
+      currentSessionId++;
+    }
+  }, 150);
+}
+
+function detectLang() {
+  const raw = navigator.language ?? "en";
+  const locale = new Intl.Locale(raw);
+
+  if (locale.language === "zh") {
+    if (locale.script === "Hant") return "zh-hant";
+    if (locale.script === "Hans") return "zh-hans";
+
+    const region = locale.region?.toUpperCase();
+    if (["TW", "HK", "MO"].includes(region)) {
+      return "zh-hant";
+    }
+    return "zh-hans";
+  }
+
+  return locale.language || "en";
+}
+
+function renderEmojiList(emojiStates, x, y) {
+  while (scrollBox.firstChild) scrollBox.removeChild(scrollBox.firstChild);
+
+  emojiStates.forEach((item) => {
+    const row = rowTemplate.cloneNode(true);
+    row.title = [...item.char]
+      .map((c) => "U+" + c.codePointAt(0).toString(16).toUpperCase())
+      .join(" ");
+
+    const icon = row.querySelector(".emoji-icon");
+    if (item.status === "loading") {
+      icon.textContent = "⏳";
+    } else if (item.status === "error") {
+      icon.textContent = item.char;
+      icon.classList.add("is-fallback");
+    } else {
+      const img = document.createElement("img");
+      img.src = item.dataUri;
+      icon.appendChild(img);
+    }
+
+    row.querySelector(".emoji-name").textContent = item.data.name;
+    row.querySelector(".emoji-group").textContent = item.data.group;
+
+    row.onclick = (e) => {
+      const selection = window.getSelection();
+      if (
+        selection.toString().length > 0 &&
+        tooltipElement.contains(selection.anchorNode)
+      )
+        return;
+
+      e.stopPropagation();
+      const lang = detectLang();
+      window.open(
+        `https://www.emojiall.com/${lang}/emoji/${encodeURIComponent(item.char)}`,
+        "_blank",
+      );
+    };
+
+    scrollBox.appendChild(row);
+  });
+  showTooltip(x, y);
+}
+
+export function processEmojiSelections(matchedEmojis, x, y) {
+  currentSessionId++;
+  const sessionId = currentSessionId;
+  let emojiStates = matchedEmojis.map((e) => ({
+    char: e.char,
+    data: e.data,
+    status: "loading",
+    dataUri: null,
+  }));
+  renderEmojiList(emojiStates, x, y);
+
+  emojiStates.forEach((item, index) => {
+    loadImage(item, (uri, status = "loaded") => updateItem(index, uri, status));
+  });
+
+  function updateItem(index, uri, status = "loaded") {
+    if (sessionId !== currentSessionId) return;
+    emojiStates[index].dataUri = uri;
+    emojiStates[index].status = status;
+    renderEmojiList(emojiStates, x, y);
+  }
+}
