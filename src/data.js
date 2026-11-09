@@ -10,9 +10,21 @@ function parseGroupNames(messages) {
     .map((group) => group.message);
 }
 
+function pngSize() {
+  const needed = CONFIG.ICON_SIZE * (window.devicePixelRatio || 1);
+  return (
+    CONFIG.PNG_SIZES.find((size) => size >= needed) ?? CONFIG.PNG_SIZES.at(-1)
+  );
+}
+
 export function pruneStaleCaches() {
+  const imagePrefix = `${CONFIG.IMAGE_CACHE_PREFIX}${pngSize()}_`;
   GM_listValues().forEach((key) => {
-    if (!key.startsWith(CONFIG.CACHE_PREFIX)) GM_deleteValue(key);
+    const stale =
+      !key.startsWith(CONFIG.CACHE_PREFIX) ||
+      (key.startsWith(CONFIG.IMAGE_CACHE_PREFIX) &&
+        !key.startsWith(imagePrefix));
+    if (stale) GM_deleteValue(key);
   });
 }
 
@@ -186,7 +198,8 @@ export function loadEmojiData() {
 }
 
 export function loadImage(item, onDone) {
-  const cacheKey = CONFIG.IMAGE_CACHE_PREFIX + item.data.hexcode;
+  const size = pngSize();
+  const cacheKey = `${CONFIG.IMAGE_CACHE_PREFIX}${size}_${item.data.hexcode}`;
   const cached = GM_getValue(cacheKey);
   if (cached) {
     onDone(cached);
@@ -195,7 +208,7 @@ export function loadImage(item, onDone) {
 
   const isFlag = item.data.group === 9;
   const url = isFlag
-    ? `${CONFIG.PNG_BASE_URL}/${item.data.hexcode.toLowerCase()}.png`
+    ? `${CONFIG.PNG_BASE_URL}/${size}/google/${item.data.hexcode.toLowerCase()}.png`
     : `${CONFIG.SVG_BASE_URL}/emoji_u${item.data.hexcode.toLowerCase().replace(/-fe0f/g, "").replace(/-/g, "_")}.svg`;
   GM_xmlhttpRequest({
     method: "GET",
