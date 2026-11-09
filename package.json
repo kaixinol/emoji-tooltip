@@ -1,0 +1,18 @@
+{
+  "name": "emoji-tooltip",
+  "version": "2.0.0",
+  "description": "When an emoji is selected, display its meaning, name, and category. Supports mobile platforms.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "author": "Kaesinol",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "vite": "^8.3.5",
+    "vite-plugin-monkey": "^8.1.1"
+  },
+  "packageManager": "pnpm@12.11.2"
+}
