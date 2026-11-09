@@ -24,7 +24,7 @@ export default defineConfig({
           "www.emojiall.com",
         ],
         grant: ["GM_xmlhttpRequest", "GM_getValue", "GM_setValue"],
-        "run-at": "document-start",
+        "run-at": "document-end",
         license: "MIT",
         downloadURL:
           "https://update.greasyfork.org/scripts/557427/Emoji%20Tooltip.user.js",

@@ -329,6 +329,4 @@ function init() {
   window.addEventListener("blur", hideTooltip);
 }
 
-if (document.readyState === "loading")
-  document.addEventListener("DOMContentLoaded", init);
-else init();
+init();
