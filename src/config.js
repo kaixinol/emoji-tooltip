@@ -4,12 +4,14 @@ import { version as pkgVersion } from "../package.json";
 const CACHE_PREFIX = `emoji_tooltip_${pkgVersion}_`;
 
 export const CONFIG = {
-  BASE_URL: "https://cdn.jsdelivr.net/npm/emojibase-data@latest",
+  BASE_URL: "https://cdn.jsdelivr.net/npm/emojibase-data",
+  TREE_BASE_URL: "https://data.jsdelivr.com/v1/package/npm/emojibase-data",
   SVG_BASE_URL:
     "https://raw.githubusercontent.com/googlefonts/noto-emoji/refs/heads/main/svg",
   PNG_BASE_URL: "https://www.emojiall.com/images/60/google",
   CACHE_PREFIX,
-  DATA_CACHE_KEY: `${CACHE_PREFIX}data`,
+  LOCALE_CACHE_KEY: `${CACHE_PREFIX}locales`,
+  DATA_CACHE_PREFIX: `${CACHE_PREFIX}data_`,
   IMAGE_CACHE_PREFIX: `${CACHE_PREFIX}img_`,
   AUTO_HIDE_DELAY: 15000,
   MAX_EMOJIS: 10,

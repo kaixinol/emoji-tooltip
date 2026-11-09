@@ -20,6 +20,7 @@ export default defineConfig({
         match: ["*://*/*"],
         connect: [
           "cdn.jsdelivr.net",
+          "data.jsdelivr.com",
           "raw.githubusercontent.com",
           "www.emojiall.com",
         ],

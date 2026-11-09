@@ -36,23 +36,97 @@ function processAndCacheData(data) {
   });
 }
 
-export function loadEmojiData() {
-  const cached = GM_getValue(CONFIG.DATA_CACHE_KEY);
+function localeCandidates(raw) {
+  const loc = new Intl.Locale(raw);
+  const script = loc.script || loc.maximize().script;
+  const candidates = [];
+  if (script) candidates.push(`${loc.language}-${script}`.toLowerCase());
+  if (loc.region)
+    candidates.push(`${loc.language}-${loc.region}`.toLowerCase());
+  candidates.push(loc.language);
+  return candidates;
+}
+
+function resolveLocale(locales) {
+  const supported = new Set(locales);
+  const languages = navigator.languages?.length
+    ? navigator.languages
+    : [navigator.language || "en"];
+  for (const raw of languages) {
+    const hit = localeCandidates(raw).find((candidate) =>
+      supported.has(candidate),
+    );
+    if (hit) return hit;
+  }
+  return "en";
+}
+
+// meta/ 和 versions/ 也在顶层，但没有 data.json，不算语言目录
+function parseLocales(tree) {
+  return tree.files
+    .filter(
+      (dir) =>
+        dir.type === "directory" &&
+        dir.files.some(
+          (file) =>
+            (typeof file === "string" ? file : file.name) === "data.json",
+        ),
+    )
+    .map((dir) => dir.name);
+}
+
+function loadData(version, locales) {
+  const locale = resolveLocale(locales);
+  const cacheKey = CONFIG.DATA_CACHE_PREFIX + locale;
+  GM_listValues()
+    .filter(
+      (key) => key.startsWith(CONFIG.DATA_CACHE_PREFIX) && key !== cacheKey,
+    )
+    .forEach((key) => GM_deleteValue(key));
+
+  const cached = GM_getValue(cacheKey);
   if (cached) {
     processAndCacheData(cached);
     return;
   }
 
-  const lang = (navigator.language || "en").split("-")[0];
   GM_xmlhttpRequest({
     method: "GET",
-    url: `${CONFIG.BASE_URL}/${lang}/data.json`,
+    url: `${CONFIG.BASE_URL}@${version}/${locale}/data.json`,
     onload: (res) => {
-      if (res.status === 200) {
-        const data = JSON.parse(res.responseText);
-        GM_setValue(CONFIG.DATA_CACHE_KEY, data);
-        processAndCacheData(data);
-      }
+      if (res.status !== 200) return;
+      const data = JSON.parse(res.responseText);
+      if (!Array.isArray(data) || !data.length) return;
+      GM_setValue(cacheKey, data);
+      processAndCacheData(data);
+    },
+  });
+}
+
+// 名单随脚本版本缓存；升级时 pruneStaleCaches 会清掉，重新取一次
+export function loadEmojiData() {
+  const cached = GM_getValue(CONFIG.LOCALE_CACHE_KEY);
+  if (cached) {
+    loadData(cached.version, cached.locales);
+    return;
+  }
+
+  GM_xmlhttpRequest({
+    method: "GET",
+    url: `${CONFIG.BASE_URL}@latest/package.json`,
+    onload: (res) => {
+      if (res.status !== 200) return;
+      const version = JSON.parse(res.responseText).version;
+      GM_xmlhttpRequest({
+        method: "GET",
+        url: `${CONFIG.TREE_BASE_URL}@${version}`,
+        onload: (treeRes) => {
+          if (treeRes.status !== 200) return;
+          const locales = parseLocales(JSON.parse(treeRes.responseText));
+          GM_setValue(CONFIG.LOCALE_CACHE_KEY, { version, locales });
+          loadData(version, locales);
+        },
+      });
     },
   });
 }
