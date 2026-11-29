@@ -37,15 +37,38 @@ export function isTooltipTarget(target) {
   return !!tooltipElement && tooltipElement.contains(target);
 }
 
+// 选区可能在 shadow DOM 里，document 层的 anchorNode 会失效；逐层找最深的选中文字颜色
+function selectedTextColor(fallback) {
+  let color = fallback,
+    deepest = -1;
+  const visit = (root, depth) => {
+    const selection = root.getSelection?.();
+    if (selection?.toString()) {
+      const anchor = selection.anchorNode;
+      const anchorEl =
+        anchor?.nodeType === Node.ELEMENT_NODE ? anchor : anchor?.parentElement;
+      if (anchorEl && depth >= deepest) {
+        color = getComputedStyle(anchorEl).color;
+        deepest = depth;
+      }
+    }
+    for (const el of root.querySelectorAll("*")) {
+      if (el.shadowRoot) visit(el.shadowRoot, depth + 1);
+    }
+  };
+  visit(document, 0);
+  return color;
+}
+
 // color-scheme 只描述 UA 配色，不等于页面视觉明暗；站点显式声明时优先遵守，
-// 未声明（normal，如 Google 深色主题）时按文字亮度补正
+// 未声明（normal，如 Google / YouTube / B站）时按实际选中文字亮度补正
 function applyPageColorScheme() {
   const body = getComputedStyle(document.body);
   if (body.colorScheme !== "normal") {
     tooltipElement.style.colorScheme = "";
     return;
   }
-  const [r, g, b] = body.color.match(/[\d.]+/g).map(Number);
+  const [r, g, b] = selectedTextColor(body.color).match(/[\d.]+/g).map(Number);
   tooltipElement.style.colorScheme =
     0.2126 * r + 0.7152 * g + 0.0722 * b > 128 ? "dark" : "light";
 }
