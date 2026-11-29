@@ -22,6 +22,7 @@ export const CONFIG = {
   DEFAULT_STYLE: "2d",
   MIXED_SELECTION_KEY: `${CACHE_PREFIX}mixed_selection`,
   DEFAULT_MIXED_SELECTION: false,
+  RELOAD_NOTICE_KEY: `${CACHE_PREFIX}reload_notice`,
   ICON_SIZE: 32,
   PNG_3D_SIZES: [32, 72, 128],
   AUTO_HIDE_DELAY: 15000,

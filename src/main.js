@@ -99,6 +99,16 @@ function handleSelection(event) {
   } else hideTooltip();
 }
 
+function notifyReloadOnce() {
+  if (GM_getValue(CONFIG.RELOAD_NOTICE_KEY, false)) return;
+  GM_setValue(CONFIG.RELOAD_NOTICE_KEY, true);
+  alert(
+    isZh
+      ? "设置已更改，请刷新网站后生效。"
+      : "Setting changed. Please refresh the website to apply.",
+  );
+}
+
 let styleMenuId;
 
 function registerStyleMenu() {
@@ -110,6 +120,7 @@ function registerStyleMenu() {
     : `Icon: ${current.toUpperCase()} (2D/3D)`;
   styleMenuId = GM_registerMenuCommand(caption, () => {
     setIconStyle(next);
+    notifyReloadOnce();
     hideTooltip();
     registerStyleMenu();
   });
@@ -126,6 +137,7 @@ function registerMixedMenu() {
     : `Image Emoji: ${state}`;
   mixedMenuId = GM_registerMenuCommand(caption, () => {
     setMixedSelection(!enabled);
+    notifyReloadOnce();
     hideTooltip();
     registerMixedMenu();
   });
