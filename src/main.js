@@ -5,6 +5,8 @@ import {
   pruneStaleCaches,
   getIconStyle,
   setIconStyle,
+  getMixedSelection,
+  setMixedSelection,
 } from "./data.js";
 import {
   initTooltipElement,
@@ -18,39 +20,82 @@ const isZh = (navigator.languages?.[0] || navigator.language || "")
   .toLowerCase()
   .startsWith("zh");
 
-function handleSelection(event) {
-  if (isTooltipTarget(event.target)) return;
-  const selection = window.getSelection();
-  const text = selection.toString().trim();
-  if (!text) {
-    hideTooltip();
-    return;
-  }
+// 图片/图标元素里的 emoji 不会进 Selection.toString()，补读常见属性
+const EMOJI_ATTRS = ["alt", "title", "aria-label", "data-emoji"];
+
+function collectEmoji(selection, extended) {
   const segmenter = new Intl.Segmenter(undefined, {
     granularity: "grapheme",
   });
-  const segments = Array.from(segmenter.segment(text)).map((s) => s.segment);
-  let matched = [];
-  for (const seg of segments) {
-    let data =
-      emojiMap.get(seg) ||
-      emojiMap.get(seg.replace("\uFE0E", "\uFE0F")) ||
-      emojiMap.get(seg + "\uFE0F");
-    if (data && !matched.find((e) => e.char === seg)) {
-      matched.push({ char: seg, data });
+  const matched = [];
+  const seen = new Set();
+
+  const add = (text) => {
+    for (const { segment } of segmenter.segment(text)) {
+      if (matched.length >= CONFIG.MAX_EMOJIS) return;
+      if (seen.has(segment)) continue;
+      const data =
+        emojiMap.get(segment) ||
+        emojiMap.get(segment.replace("\uFE0E", "\uFE0F")) ||
+        emojiMap.get(segment + "\uFE0F");
+      if (data) {
+        seen.add(segment);
+        matched.push({ char: segment, data });
+      }
+    }
+  };
+
+  add(selection.toString().trim());
+
+  if (extended && selection.rangeCount > 0) {
+    const range = selection.getRangeAt(0);
+    const root = range.commonAncestorContainer;
+    const elements =
+      root.nodeType === Node.ELEMENT_NODE
+        ? [root, ...root.querySelectorAll("*")]
+        : (root.querySelectorAll?.("*") ?? []);
+    for (const el of elements) {
+      if (matched.length >= CONFIG.MAX_EMOJIS) break;
+      if (!range.intersectsNode(el)) continue;
+      for (const attr of EMOJI_ATTRS) {
+        const value = el.getAttribute?.(attr);
+        if (value) add(value.trim());
+      }
     }
   }
+  return matched;
+}
+
+// 跨大图选区时 range 的整体矩形可能整块落在视口外，取视口内的行矩形
+function selectionCoords(selection) {
+  if (selection.rangeCount > 0) {
+    const rects = [...selection.getRangeAt(0).getClientRects()].filter(
+      (r) =>
+        r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight,
+    );
+    const rect = rects.at(-1);
+    if (rect) return { x: rect.left + rect.width / 2, y: rect.bottom };
+  }
+  return lastInteractionCoords;
+}
+
+function handleSelection(event) {
+  if (isTooltipTarget(event.target)) return;
+  const selection = window.getSelection();
+  const extended = getMixedSelection();
+  const matched = collectEmoji(selection, extended);
   if (matched.length > 0) {
     let x = lastInteractionCoords.x,
       y = lastInteractionCoords.y;
-    if (selection.rangeCount > 0) {
+    if (!extended && selection.rangeCount > 0) {
       const rect = selection.getRangeAt(0).getBoundingClientRect();
       if (rect.width > 0) {
         x = rect.left + rect.width / 2;
         y = rect.bottom;
       }
     }
-    processEmojiSelections(matched.slice(0, CONFIG.MAX_EMOJIS), x, y);
+    const coords = extended ? selectionCoords(selection) : { x, y };
+    processEmojiSelections(matched.slice(0, CONFIG.MAX_EMOJIS), coords.x, coords.y);
   } else hideTooltip();
 }
 
@@ -70,11 +115,28 @@ function registerStyleMenu() {
   });
 }
 
+let mixedMenuId;
+
+function registerMixedMenu() {
+  if (mixedMenuId) GM_unregisterMenuCommand(mixedMenuId);
+  const enabled = getMixedSelection();
+  const state = enabled ? (isZh ? "开" : "On") : isZh ? "关" : "Off";
+  const caption = isZh
+    ? `识别图片式 Emoji：${state}`
+    : `Image Emoji: ${state}`;
+  mixedMenuId = GM_registerMenuCommand(caption, () => {
+    setMixedSelection(!enabled);
+    hideTooltip();
+    registerMixedMenu();
+  });
+}
+
 function init() {
   initTooltipElement();
   pruneStaleCaches();
   loadEmojiData();
   registerStyleMenu();
+  registerMixedMenu();
 
   const updateCoords = (e) => {
     const touch = (e.changedTouches && e.changedTouches[0]) || e;

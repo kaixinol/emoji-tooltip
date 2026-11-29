@@ -40,6 +40,14 @@ export function setIconStyle(style) {
   GM_setValue(CONFIG.STYLE_KEY, style);
 }
 
+export function getMixedSelection() {
+  return GM_getValue(CONFIG.MIXED_SELECTION_KEY, CONFIG.DEFAULT_MIXED_SELECTION);
+}
+
+export function setMixedSelection(enabled) {
+  GM_setValue(CONFIG.MIXED_SELECTION_KEY, enabled);
+}
+
 function png3dSize() {
   return (
     CONFIG.PNG_3D_SIZES.find((s) => s >= CONFIG.ICON_SIZE * devicePixelRatio) ??
