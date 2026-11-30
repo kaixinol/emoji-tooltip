@@ -1,6 +1,6 @@
 {
   "name": "emoji-tooltip",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "When an emoji is selected, display its meaning, name, and category. Supports mobile platforms.",
   "type": "module",
   "private": true,
