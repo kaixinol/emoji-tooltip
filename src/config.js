@@ -2,6 +2,8 @@ import { version as pkgVersion } from "../package.json";
 
 // 启动时只保留当前版本前缀的 key，升级后旧缓存自动清掉
 const CACHE_PREFIX = `emoji_tooltip_${pkgVersion}_`;
+// 图片按 hexcode 内容寻址、与脚本版本无关，跨版本保留缓存
+const IMAGE_CACHE_NAMESPACE = "emoji_tooltip_";
 
 export const CONFIG = {
   BASE_URL: "https://cdn.jsdelivr.net/npm/emojibase-data",
@@ -16,8 +18,8 @@ export const CONFIG = {
   LOCALE_CACHE_KEY: `${CACHE_PREFIX}locales`,
   DATA_CACHE_PREFIX: `${CACHE_PREFIX}data_`,
   MESSAGES_CACHE_PREFIX: `${CACHE_PREFIX}messages_`,
-  IMAGE_CACHE_PREFIX: `${CACHE_PREFIX}svg_`,
-  IMAGE_3D_CACHE_PREFIX: `${CACHE_PREFIX}png_`,
+  IMAGE_CACHE_PREFIX: `${IMAGE_CACHE_NAMESPACE}svg_`,
+  IMAGE_3D_CACHE_PREFIX: `${IMAGE_CACHE_NAMESPACE}png_`,
   STYLE_KEY: `${CACHE_PREFIX}style`,
   DEFAULT_STYLE: "2d",
   MIXED_SELECTION_KEY: `${CACHE_PREFIX}mixed_selection`,

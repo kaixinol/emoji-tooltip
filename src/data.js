@@ -12,10 +12,12 @@ function parseGroupNames(messages) {
 
 export function pruneStaleCaches() {
   GM_listValues().forEach((key) => {
-    // 旧版按 DPR 档位缓存 emojiall PNG，统一 SVG 后清掉
+    // 图片按 hexcode 内容寻址，跨版本保留；只清旧版 DPR 档的 img_ 缓存
     const stale =
-      !key.startsWith(CONFIG.CACHE_PREFIX) ||
-      key.startsWith(`${CONFIG.CACHE_PREFIX}img_`);
+      (!key.startsWith(CONFIG.CACHE_PREFIX) ||
+        key.startsWith(`${CONFIG.CACHE_PREFIX}img_`)) &&
+      !key.startsWith(CONFIG.IMAGE_CACHE_PREFIX) &&
+      !key.startsWith(CONFIG.IMAGE_3D_CACHE_PREFIX);
     if (stale) GM_deleteValue(key);
   });
 }
